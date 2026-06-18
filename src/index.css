@@ -1,0 +1,248 @@
+/* Google Fonts */
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+
+body {
+    font-family: 'Poppins',
+}
+
+/* Reusable Box Style */
+.reusable-box {
+    @apply rounded-[23px];
+    background: linear-gradient(90deg, #124202 0%, #000000 100%);
+    box-shadow: rgb(26, 25, 25) 0px 8px 12px;
+}
+
+.spotlight {
+    height: 70vh; /* 60% of viewport height */
+    width: 80vw; /* 80% of viewport width */
+    background-image: radial-gradient(closest-side, rgba(47, 176, 3, 0.21), transparent);
+    position: absolute;
+    top: -25vh; /* Move up relative to viewport height */
+    z-index: 0;
+    pointer-events: none;
+}
+
+/* Adjust the size and position for smaller screens */
+@media screen and (max-width: 768px) {
+    .spotlight {
+        height: 50vh;
+        width: 90vw;
+        top: -25vh;
+        left: 2vw;
+    }
+}
+
+/* Adjust for very small screens (mobile) */
+@media screen and (max-width: 480px) {
+    .spotlight {
+        height: 60vh;
+        width: 100vw;
+        top: -20vh;
+        left: 0;
+    }
+}
+
+.cube {
+  position: relative;
+  width: 12px; /* Reduced size */
+  height: 12px; /* Reduced size */
+  transform-style: preserve-3d;
+  animation: rotate 6s linear infinite;
+}
+
+.cube > div {
+  position: absolute;
+  width: 12px; /* Match cube size */
+  height: 12px; /* Match cube size */
+  opacity: 0.9;
+  background: linear-gradient(to right, #79e255, #038815);
+}
+
+.s1 {
+  transform: translateZ(8px); /* Adjust for smaller size */
+}
+
+.s2 {
+  transform: rotateY(90deg) translateZ(8px);
+}
+
+.s3 {
+  transform: rotateY(180deg) translateZ(8px);
+}
+
+.s4 {
+  transform: rotateX(90deg) translateZ(8px);
+}
+
+.s5 {
+  transform: rotateY(-90deg) translateZ(8px);
+}
+
+.s6 {
+  transform: rotateX(-90deg) translateZ(8px) rotate(180deg);
+}
+
+@keyframes rotate {
+  100% {
+    transform: rotateX(0deg) rotateY(360deg) rotateZ(360deg);
+  }
+}
+
+@layer utilities {
+  /* Chrome, Safari and Opera */
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none; /* IE and Edge */
+    scrollbar-width: none; /* Firefox */
+  }
+}
+
+/* Skeleton */
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.shimmer-effect {
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+/* Loading Button */
+.loading {
+  --speed-of-animation: 0.9s;
+  --gap: 6px;
+  --first-color: #ffffff;  /* Your first color */
+  --second-color: #ffffff; /* Your second color */
+  --third-color: #ffffff;  /* Your third color */
+  --fourth-color: #ffffff; /* Your fourth color (same as third) */
+  --fifth-color: #ffffff;  /* Your fifth color */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100px;
+  gap: 6px;
+  height: 20px;
+}
+
+.loading span {
+  width: 4px;
+  height: 20px;
+  background: var(--first-color);
+  animation: scale var(--speed-of-animation) ease-in-out infinite;
+}
+
+.loading span:nth-child(2) {
+  background: var(--second-color);
+  animation-delay: -0.8s;
+}
+
+.loading span:nth-child(3) {
+  background: var(--third-color);
+  animation-delay: -0.7s;
+}
+
+.loading span:nth-child(4) {
+  background: var(--fourth-color);
+  animation-delay: -0.6s;
+}
+
+.loading span:nth-child(5) {
+  background: var(--fifth-color);
+  animation-delay: -0.5s;
+}
+
+@keyframes scale {
+  0%, 40%, 100% {
+    transform: scaleY(0.05);
+  }
+
+  20% {
+    transform: scaleY(1);
+  }
+}
+
+option{
+  padding: 6px 12px;
+}
+
+option:hover {
+  background-color: #038815;
+}
+
+.speedometer-container {
+  width: 160px;
+  height: 80px;
+  border: 10px solid #287E0C;
+  border-top-left-radius: 80px;
+  border-top-right-radius: 80px;
+  border-bottom: none;
+  position: relative;
+  overflow: hidden;
+  background: #151515;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.speedometer-needle {
+  width: 5px;
+  height: 80px;
+  background: #287E0C;
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform-origin: bottom;
+  transition: transform 0.3s ease;
+}
+
+.speedometer-container::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background: #287E0C;
+  border-radius: 50%;
+  position: absolute;
+  bottom: -90px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+}
+
+.speedometer-container::after {
+  content: "";
+  width: 40px;
+  height: 40px;
+  background: #287E0C;
+  border-radius: 50%;
+  position: absolute;
+  bottom: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+}
+
+.clip-bottom {
+  clip-path: polygon(50% 0, 100% 100%, 0 200%);
+}
+
+.container {
+    -ms-overflow-style: none;  /* Internet Explorer 10+ */
+    scrollbar-width: none;  /* Firefox */
+}
+.container::-webkit-scrollbar { 
+    display: none;  /* Safari and Chrome */
+}
+
+  
+
