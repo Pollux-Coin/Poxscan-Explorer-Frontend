@@ -231,6 +231,17 @@ export const getCsvResourceApi = async (type, contractAddress, fromblock, tobloc
 	}
   };  
 
-export const getSuspiciousWalletListApi = async()=>{
-	return getRequest(NODE_POXSCAN_BASE_URL, API_ENDPOINTS.home.getSuspiciousWalletList);
-}
+export const getBlockedWalletListApi = async ({ page = 1, limit = 20, address } = {}) => {
+	const params = { page, limit };
+	if (address?.trim()) params.address = address.trim();
+	return getRequest(NODE_POXSCAN_BASE_URL, API_ENDPOINTS.home.getBlockedWalletList, undefined, params);
+};
+
+export const filterBlockedWalletByAddressApi = async (address) => {
+	return getRequest(
+		NODE_POXSCAN_BASE_URL,
+		API_ENDPOINTS.home.filterBlockedWalletByAddress,
+		undefined,
+		{ address }
+	);
+};

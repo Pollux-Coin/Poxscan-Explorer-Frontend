@@ -1,34 +1,56 @@
-import { useState, useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useState, useEffect } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import Search from "../../components/Search";
 import Loader from "../../components/Loader";
-import { getSuspiciousWalletListApi } from "../../apis/apiFunctions";
+import {
+  getBlockedWalletListApi,
+  filterBlockedWalletByAddressApi,
+} from "../../apis/apiFunctions";
 
 const ITEMS_PER_PAGE = 20;
+const SEARCH_DEBOUNCE_MS = 400;
+
+const isFullAddress = (value) => /^P[1-9A-HJ-NP-Za-km-z]{33}$/.test(value.trim());
+
+const formatDate = (iso) => {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleString();
+};
 
 const SuspiciousWalletList = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [copied, setCopied] = useState(null);
 
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ["suspiciousWalletList"],
-    queryFn: getSuspiciousWalletListApi,
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchTerm.trim()), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  const { data, isLoading, isError, isFetching } = useQuery({
+    queryKey: ["blockedWalletList", currentPage, debouncedSearch],
+    queryFn: () =>
+      getBlockedWalletListApi({
+        page: currentPage,
+        limit: ITEMS_PER_PAGE,
+        address: debouncedSearch || undefined,
+      }),
+    placeholderData: keepPreviousData,
   });
 
-  const filtered = useMemo(() => {
-    const wallets = data?.data ?? [];
-    const term = searchTerm.trim().toLowerCase();
-    if (!term) return wallets;
-    return wallets.filter((w) => w.toLowerCase().includes(term));
-  }, [data?.data, searchTerm]);
+  const { data: lookupData, isFetching: isLookupFetching } = useQuery({
+    queryKey: ["blockedWalletLookup", debouncedSearch],
+    queryFn: () => filterBlockedWalletByAddressApi(debouncedSearch),
+    enabled: isFullAddress(debouncedSearch),
+  });
 
-  const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
-  const paginated = filtered.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
-  );
+  const wallets = data?.data ?? [];
+  const pagination = data?.pagination;
+  const totalPages = pagination?.totalPages ?? 1;
+  const totalCount = pagination?.totalCount ?? wallets.length;
+  const lookup = lookupData?.data;
 
   const handleSearch = (e) => {
     setSearchTerm(e.target.value);
@@ -52,6 +74,8 @@ const SuspiciousWalletList = () => {
       return [totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
     return [currentPage - 2, currentPage - 1, currentPage, currentPage + 1, currentPage + 2];
   };
+
+  const showLookupCard = isFullAddress(debouncedSearch) && lookup;
 
   return (
     <div className="px-4 pb-10">
@@ -102,16 +126,57 @@ const SuspiciousWalletList = () => {
         <p className="text-white/50 text-sm">
           {isLoading
             ? "Loading..."
-            : `${filtered.length} suspicious wallet${filtered.length !== 1 ? "s" : ""} found`}
+            : `${totalCount.toLocaleString()} suspicious wallet${totalCount !== 1 ? "s" : ""} found`}
         </p>
         <input
           type="text"
-          placeholder="Filter by address..."
+          placeholder="Search by exact address..."
           value={searchTerm}
           onChange={handleSearch}
           className="bg-[#1a1a1a] border border-[#434343] rounded-xl px-4 py-2 text-white text-sm outline-none focus:border-red-600 transition-colors w-full sm:w-72"
         />
       </div>
+
+      {/* Address Lookup Result */}
+      {showLookupCard && (
+        <div className="mb-4 bg-[#151515] border border-[#434343] rounded-2xl px-5 py-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-white/40 text-xs mb-1">Address lookup</p>
+              <Link
+                to={`/address-account/${lookup.address}`}
+                className="text-red-400 hover:text-red-300 text-sm font-mono break-all transition-colors"
+              >
+                {lookup.address}
+              </Link>
+            </div>
+            <span
+              className={`shrink-0 self-start sm:self-center px-3 py-1 rounded-full text-xs font-medium ${
+                lookup.isBlocked
+                  ? "bg-red-900/50 text-red-300 border border-red-700/50"
+                  : "bg-green-900/30 text-green-400 border border-green-700/40"
+              }`}
+            >
+              {lookup.isBlocked ? "Blocked" : "Not blocked"}
+            </span>
+          </div>
+          {lookup.isBlocked && (
+            <div className="mt-3 pt-3 border-t border-[#2a2a2a] grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+              <p className="text-white/50">
+                Reason:{" "}
+                <span className="text-white/80">{lookup.reason || "—"}</span>
+              </p>
+              <p className="text-white/50">
+                Blocked at:{" "}
+                <span className="text-white/80">{formatDate(lookup.blockedAt)}</span>
+              </p>
+            </div>
+          )}
+          {isLookupFetching && (
+            <p className="text-white/30 text-xs mt-2">Updating lookup...</p>
+          )}
+        </div>
+      )}
 
       {/* Table */}
       <div className="bg-[#151515] border border-[#434343] rounded-3xl overflow-hidden">
@@ -131,13 +196,13 @@ const SuspiciousWalletList = () => {
           <div className="flex items-center justify-center py-20">
             <p className="text-red-400 text-sm">Failed to load data. Please try again.</p>
           </div>
-        ) : paginated.length === 0 ? (
+        ) : wallets.length === 0 ? (
           <div className="flex items-center justify-center py-20">
             <p className="text-white/40 text-sm">No wallets found.</p>
           </div>
         ) : (
-          <div className="divide-y divide-[#2a2a2a]">
-            {paginated.map((address, idx) => {
+          <div className={`divide-y divide-[#2a2a2a] ${isFetching ? "opacity-60" : ""}`}>
+            {wallets.map((address, idx) => {
               const globalIdx = (currentPage - 1) * ITEMS_PER_PAGE + idx + 1;
               const isCopied = copied === address;
               return (
