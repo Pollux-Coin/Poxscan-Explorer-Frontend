@@ -13,7 +13,7 @@ const API_ENDPOINTS = {
 		notification: "/api/getmsg",
 		getblocknRes: "/api/getblocknRes",
 		getCsvResource: "/api/getCsvResource",
-	    getBlockedWalletList: "/wallet/getList",
+	    getBlockedWalletList: "/wallet/getsus",
 		filterBlockedWalletByAddress: "/wallet/filterByAddress",
 	},
 	blockChain: {
